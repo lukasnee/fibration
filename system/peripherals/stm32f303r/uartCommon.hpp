@@ -13,6 +13,9 @@
 class UartCommon : public ln::drivers::EventDriven::Stream<
                        ln::drivers::EventDriven::StreamType::rw> {
 public:
+    using Base = ln::drivers::EventDriven::Stream<
+        ln::drivers::EventDriven::StreamType::rw>;
+
     struct Cfg {
         std::uint32_t baudrate = 115200;
     };
@@ -21,13 +24,12 @@ public:
      * @note cfg is ignored if already initialized.
      */
     bool init(const Cfg &cfg) {
-        if (!this->is_initialized()) {
-            this->cfg = cfg;
+        if (this->is_initialized()) {
+            return true;
         }
-        return ln::drivers::Initializable::init();
+        this->cfg = cfg;
+        return this->Base::init();
     }
-
-    bool init() { return this->init(Cfg{}); }
 
     bool ll_write_async(const std::uint8_t *data, std::size_t size) final {
         if (!data) {
