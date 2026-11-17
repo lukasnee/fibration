@@ -91,17 +91,17 @@ bool uart2_init() {
 bool std_stream_init() {
     StdStream::Cfg cfg{};
     cfg.out.mode = _IOFBF;
-    alignas(4) static std::array<char, 256> out_buf;
-    cfg.out.buf = out_buf;
+    alignas(4) static std::array<char, 256> std_stream_out_buf;
+    cfg.out.buf = std_stream_out_buf;
     return StdStream::get_instance().init(cfg);
 }
 
 ln::shell::CLId &get_clid_instance() {
-    alignas(size_t) static std::array<uint8_t, 7 * 1024> thread_stack;
+    alignas(size_t) static std::array<uint8_t, 7 * 1024> clid_thread_stack;
     static ln::Thread::Cfg thread_cfg{
         .prio = ln::Thread::Prio::medium,
         .name = "clid",
-        .static_stack = thread_stack,
+        .static_stack = clid_thread_stack,
     };
     static ln::shell::CLId instance{FibSys::get_cli_instance(), thread_cfg};
     return instance;
