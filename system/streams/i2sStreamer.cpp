@@ -68,9 +68,9 @@ bool I2sStreamer::start() {
     if (this->state == State::running) {
         return true;
     }
-    LN_ASSERT_PANIC(this->task_request.sendToBack(Request::start, 0));
+    LN_ASSERT(this->task_request.sendToBack(Request::start, 0));
     const auto opt_response = this->task_response.receive(portMAX_DELAY);
-    LN_ASSERT_PANIC(opt_response.has_value());
+    LN_ASSERT(opt_response.has_value());
     return opt_response == Response::started;
 }
 
@@ -82,9 +82,9 @@ bool I2sStreamer::stop() {
     if (this->state == State::stopped) {
         return true;
     }
-    LN_ASSERT_PANIC(this->task_request.sendToBack(Request::stop, 0));
+    LN_ASSERT(this->task_request.sendToBack(Request::stop, 0));
     const auto opt_response = this->task_response.receive(portMAX_DELAY);
-    LN_ASSERT_PANIC(opt_response.has_value());
+    LN_ASSERT(opt_response.has_value());
     return opt_response == Response::stopped;
 }
 
@@ -155,22 +155,21 @@ void I2sStreamer::taskFunction() {
                 this->process_audio_buffers();
                 continue;
             }
-            LN_ASSERT_PANIC(opt_request == Request::stop);
+            LN_ASSERT(opt_request == Request::stop);
             if (!this->config.i2s->stopTxRxCircularDma()) {
-                LN_ASSERT_PANIC(this->task_response.sendToBack(
+                LN_ASSERT(this->task_response.sendToBack(
                     Response::failed_to_stop, 0));
                 continue;
             }
             this->state = State::stopped;
             this->curr_streaming = CurrentlyStreaming::none;
-            LN_ASSERT_PANIC(
-                this->task_response.sendToBack(Response::stopped, 0));
+            LN_ASSERT(this->task_response.sendToBack(Response::stopped, 0));
         }
         if (this->state == State::stopped) {
             const auto opt_request = this->task_request.receive(
                 portMAX_DELAY); // wait indefinitely for start request
-            LN_ASSERT_PANIC(opt_request.has_value());
-            LN_ASSERT_PANIC(opt_request == Request::start);
+            LN_ASSERT(opt_request.has_value());
+            LN_ASSERT(opt_request == Request::start);
             this->clear_i2s_dma_tx_buffer();
             this->state = State::running;
             if (!this->config.i2s->startTxRxCircularDma(
@@ -182,12 +181,11 @@ void I2sStreamer::taskFunction() {
                 this->state = State::stopped;
                 this->curr_streaming = CurrentlyStreaming::first;
                 this->dma_just_started_streaming_first_half = true;
-                LN_ASSERT_PANIC(this->task_response.sendToBack(
+                LN_ASSERT(this->task_response.sendToBack(
                     Response::failed_to_start, 0));
                 continue;
             }
-            LN_ASSERT_PANIC(
-                this->task_response.sendToBack(Response::started, 0));
+            LN_ASSERT(this->task_response.sendToBack(Response::started, 0));
         }
     }
 }
