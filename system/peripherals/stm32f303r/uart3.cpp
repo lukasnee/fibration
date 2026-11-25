@@ -20,7 +20,7 @@ extern "C" void DMA1_Channel3_IRQHandler(void) {
 
 extern "C" void USART3_IRQHandler(void) { HAL_UART_IRQHandler(&huart3); }
 
-Uart3::Uart3() : UartCommon(huart3) {}
+Uart3::Uart3() : DmaUart(huart3) {}
 
 Uart3 &Uart3::get_instance() {
     static Uart3 instance;
@@ -73,8 +73,8 @@ bool Uart3::ll_init() {
     hdma_usart3_rx.Init.MemInc = DMA_MINC_ENABLE;
     hdma_usart3_rx.Init.PeriphDataAlignment = DMA_PDATAALIGN_BYTE;
     hdma_usart3_rx.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE;
-    hdma_usart3_rx.Init.Mode = DMA_NORMAL;
-    hdma_usart3_rx.Init.Priority = DMA_PRIORITY_LOW;
+    hdma_usart3_rx.Init.Mode = DMA_CIRCULAR;
+    hdma_usart3_rx.Init.Priority = DMA_PRIORITY_MEDIUM;
     if (HAL_DMA_Init(&hdma_usart3_rx) != HAL_OK) {
         LN_PANIC();
     }
@@ -99,23 +99,5 @@ bool Uart3::ll_init() {
     if (!this->register_callbacks<&Uart3::get_instance>()) {
         return false;
     }
-    return true;
-}
-
-bool Uart3::ll_deinit() {
-    if (HAL_UART_DeInit(&huart3) != HAL_OK) {
-        return false;
-    }
-    __HAL_RCC_USART3_CLK_DISABLE();
-    HAL_GPIO_DeInit(GPIOB, GPIO_PIN_9 | GPIO_PIN_10);
-    if (HAL_DMA_DeInit(huart3.hdmatx) != HAL_OK) {
-        return false;
-    }
-    if (HAL_DMA_DeInit(huart3.hdmarx) != HAL_OK) {
-        return false;
-    }
-    HAL_NVIC_DisableIRQ(DMA1_Channel2_IRQn);
-    HAL_NVIC_DisableIRQ(DMA1_Channel3_IRQn);
-    HAL_NVIC_DisableIRQ(USART3_IRQn);
     return true;
 }

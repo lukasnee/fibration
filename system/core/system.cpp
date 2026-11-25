@@ -85,7 +85,18 @@ void FibSys::launch() {
 }
 
 bool uart2_init() {
-    return Uart2::get_instance().init(UartCommon::Cfg{.baudrate = 921600});
+    alignas(4) static std::array<std::uint8_t, 1024> uart2_rx_circular_dma_buf;
+    auto &uart2 = Uart2::get_instance();
+    if (!uart2.init(DmaUart::Cfg{
+            .baudrate = 921600,
+            .rx_circular_dma_buf = uart2_rx_circular_dma_buf,
+        })) {
+        return false;
+    }
+    if (!uart2.start_rx()) {
+        return false;
+    }
+    return true;
 }
 
 bool std_stream_init() {

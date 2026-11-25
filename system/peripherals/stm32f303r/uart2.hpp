@@ -3,15 +3,14 @@
 
 #pragma once
 
-#include "uartCommon.hpp"
+#include "dmaUart.hpp"
 
-class Uart2 : public UartCommon {
+class Uart2 : public DmaUart {
 public:
     static Uart2 &get_instance();
 
 protected:
     virtual bool ll_init() override;
-    virtual bool ll_deinit() override;
 
 private:
     Uart2();

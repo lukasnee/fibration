@@ -54,10 +54,14 @@ int StdStream::read(int fd, char *ptr, int len) {
         if (len <= 0) {
             return len;
         }
-        const std::size_t n = Uart2::get_instance().read_some(
-            reinterpret_cast<std::uint8_t *>(ptr),
-            static_cast<std::size_t>(len));
-        return static_cast<int>(n); // 0 is EOF to the caller
+        const auto rc =
+            Uart2::get_instance().read({reinterpret_cast<std::uint8_t *>(ptr),
+                                        static_cast<std::size_t>(len)});
+        if (!rc) {
+            errno = static_cast<int>(rc.error());
+            return -1;
+        }
+        return static_cast<int>(*rc);
     }
     errno = EBADF;
     return -1;
@@ -66,11 +70,14 @@ int StdStream::read(int fd, char *ptr, int len) {
 int StdStream::write(int fd, char *ptr, int len) {
     if (fd == STDERR_FILENO || fd == STDOUT_FILENO) {
         LN_PROF_MSG(ptr, static_cast<std::size_t>(len));
-        if (Uart2::get_instance().write(reinterpret_cast<std::uint8_t *>(ptr),
-                                        len)) {
-            return len;
+        const auto rc = Uart2::get_instance().write(
+            {reinterpret_cast<const std::uint8_t *>(ptr),
+             static_cast<std::size_t>(len)});
+        if (!rc) {
+            errno = static_cast<int>(rc.error());
+            return -1;
         }
-        return -1;
+        return static_cast<int>(*rc);
     }
     errno = EBADF;
     return -1;
